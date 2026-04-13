@@ -1,0 +1,164 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║  HOTEL MANAGEMENT SYSTEM - DIRECT DEPLOYMENT (BYPASS WAR)                 ║
+║  Method: Deploy directly to Tomcat ROOT context                           ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 1: STOP TOMCAT
+═══════════════════════════════════════════════════════════════════════════════
+
+/usr/local/Cellar/tomcat/11.0.21/libexec/bin/shutdown.sh
+
+# Wait for graceful shutdown
+sleep 5
+
+# Verify stopped (should return empty)
+ps aux | grep tomcat | grep -v grep
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 2: CLEAR OLD DEPLOYMENTS
+═══════════════════════════════════════════════════════════════════════════════
+
+rm -rf /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/hotel-management*
+rm -rf /usr/local/Cellar/tomcat/11.0.21/libexec/work/Catalina/localhost/hotel-management*
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 3: PREPARE APPLICATION DIRECTORY
+═══════════════════════════════════════════════════════════════════════════════
+
+cd /Users/ayushpatel/Desktop/Project
+
+# Create deployment directory
+mkdir -p deploy/WEB-INF/classes
+mkdir -p deploy/WEB-INF/lib
+
+# Copy Java classes
+if [ -d "build/classes" ]; then
+    cp -r build/classes/* deploy/WEB-INF/classes/
+    echo "✅ Classes copied"
+fi
+
+# Copy web.xml (configuration)
+cp WEB-INF/web.xml deploy/WEB-INF/
+echo "✅ web.xml copied"
+
+# Copy frontend files
+cp -r hotel-website-fixed/* deploy/
+echo "✅ Frontend files copied"
+
+# List what we're deploying
+ls -la deploy/
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 4: DEPLOY TO TOMCAT
+═══════════════════════════════════════════════════════════════════════════════
+
+# Copy entire deploy folder as hotel-management application
+cp -r /Users/ayushpatel/Desktop/Project/deploy /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/hotel-management
+
+# Verify deployment
+ls -la /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/hotel-management/
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 5: START TOMCAT
+═══════════════════════════════════════════════════════════════════════════════
+
+/usr/local/Cellar/tomcat/11.0.21/libexec/bin/startup.sh
+
+# Wait for startup
+sleep 10
+
+# Check if running
+ps aux | grep tomcat | grep -v grep
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 6: VERIFY DEPLOYMENT
+═══════════════════════════════════════════════════════════════════════════════
+
+# Check if app deployed
+curl -I http://localhost:8080/hotel-management/
+
+# Should show: HTTP/1.1 200 OK (or 302 redirect)
+
+# Access landing page
+open http://localhost:8080/hotel-management/landing.html
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 7: IF GETTING 404 - CHECK LOGS
+═══════════════════════════════════════════════════════════════════════════════
+
+# View real-time logs
+tail -f /usr/local/Cellar/tomcat/11.0.21/libexec/logs/catalina.out
+
+# View startup errors
+cat /usr/local/Cellar/tomcat/11.0.21/libexec/logs/localhost.log
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STEP 8: TEST BASIC CONNECTIVITY
+═══════════════════════════════════════════════════════════════════════════════
+
+# Test 1: Landing page HTML
+curl http://localhost:8080/hotel-management/landing.html | head -20
+
+# Test 2: CSS file
+curl -I http://localhost:8080/hotel-management/css/style.css
+
+# Test 3: API (should fail if no database, but shows API is accessible)
+curl -X POST http://localhost:8080/hotel-management/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com"}'
+
+
+═══════════════════════════════════════════════════════════════════════════════
+ALTERNATIVE: DEPLOY TO ROOT CONTEXT (Simplest)
+═══════════════════════════════════════════════════════════════════════════════
+
+If you want the app at http://localhost:8080/ (not /hotel-management/):
+
+# Stop Tomcat
+/usr/local/Cellar/tomcat/11.0.21/libexec/bin/shutdown.sh
+sleep 5
+
+# Remove ROOT (if exists)
+rm -rf /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/ROOT
+
+# Copy application as ROOT
+cp -r /Users/ayushpatel/Desktop/Project/deploy /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/ROOT
+
+# Start Tomcat
+/usr/local/Cellar/tomcat/11.0.21/libexec/bin/startup.sh
+sleep 10
+
+# Access at:
+open http://localhost:8080/landing.html
+
+
+═══════════════════════════════════════════════════════════════════════════════
+TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════════════════
+
+❌ Still getting 404?
+→ Check: ls -la /usr/local/Cellar/tomcat/11.0.21/libexec/webapps/hotel-management/
+→ Should show: index.html, landing.html, css/, js/, WEB-INF/
+
+❌ WEB-INF/classes empty?
+→ Did you compile Java? Run: javac -d build/classes src/com/hotel/**/*.java
+→ Then copy again: cp -r build/classes/* deploy/WEB-INF/classes/
+
+❌ Database connection errors?
+→ Start MySQL: mysql.server start
+→ Load database: mysql -u root -p < HotelManagement.sql
+→ Verify: mysql -u root -p -e "SHOW DATABASES;"
+
+❌ Port 8080 already in use?
+→ Kill process: lsof -i :8080 | grep LISTEN | awk '{print $2}' | xargs kill -9
+→ Or change port in: /usr/local/Cellar/tomcat/11.0.21/libexec/conf/server.xml
+
+═══════════════════════════════════════════════════════════════════════════════

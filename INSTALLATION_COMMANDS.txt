@@ -1,0 +1,362 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║  HOTEL MANAGEMENT SYSTEM - INSTALLATION & RUN COMMANDS                     ║
+║  macOS Setup Guide                                                          ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 1: MANDATORY TOOLS (Already Installed)
+═══════════════════════════════════════════════════════════════════════════════
+
+✅ Java 8+ (MANDATORY)
+✅ MySQL 5.7+ (MANDATORY)
+✅ Tomcat 9.0+ (MANDATORY)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 2: OPTIONAL TOOLS TO INSTALL (Commands Below)
+═══════════════════════════════════════════════════════════════════════════════
+
+OPTIONAL TOOL 1: Maven (for better build management)
+─────────────────────────────────────────────────────
+Install Command:
+  brew install maven
+
+Verify:
+  mvn -version
+
+Use:
+  mvn clean compile
+  mvn clean package
+
+---
+
+OPTIONAL TOOL 2: Apache Ant (alternative to Maven)
+──────────────────────────────────────────────────
+Install Command:
+  brew install ant
+
+Verify:
+  ant -version
+
+Use:
+  ant build
+
+---
+
+OPTIONAL TOOL 3: Git (version control)
+──────────────────────────────────────
+Install Command:
+  brew install git
+
+Verify:
+  git --version
+
+---
+
+OPTIONAL TOOL 4: Visual Studio Code (IDE)
+─────────────────────────────────────────
+Install Command:
+  brew install --cask visual-studio-code
+
+Or download from: https://code.visualstudio.com
+
+---
+
+OPTIONAL TOOL 5: Postman (API Testing)
+──────────────────────────────────────
+Install Command:
+  brew install --cask postman
+
+Or download from: https://www.postman.com/downloads/
+
+Use: Test REST APIs without running frontend
+
+---
+
+OPTIONAL TOOL 6: Docker (containerization)
+───────────────────────────────────────────
+Install Command:
+  brew install docker
+
+Or use Docker Desktop: https://www.docker.com/products/docker-desktop
+
+---
+
+OPTIONAL TOOL 7: Node.js + npm (for frontend tools)
+────────────────────────────────────────────────────
+Install Command:
+  brew install node
+
+Verify:
+  node --version
+  npm --version
+
+Use: For bundling, minifying frontend files
+
+---
+
+OPTIONAL TOOL 8: MySQL Workbench (GUI database manager)
+────────────────────────────────────────────────────────
+Install Command:
+  brew install --cask mysql-workbench
+
+Or download from: https://dev.mysql.com/downloads/workbench/
+
+Use: Visual database management instead of CLI
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 3: STEP-BY-STEP PROJECT SETUP & RUN
+═══════════════════════════════════════════════════════════════════════════════
+
+STEP 1: Navigate to Project Directory
+──────────────────────────────────────
+  cd /Users/ayushpatel/Desktop/Project
+
+
+STEP 2: Create Source Directory Structure
+──────────────────────────────────────────
+  mkdir -p src/com/hotel/models
+  mkdir -p src/com/hotel/dao
+  mkdir -p src/com/hotel/servlet
+  mkdir -p src/com/hotel/util
+  mkdir -p build/classes
+
+
+STEP 3: Move Java Files to src Directory
+─────────────────────────────────────────
+  # Copy all individual Java files into src
+  cp HotelBackendFinal.java src/com/hotel/models/
+  # Legacy files removed: jdbc.java, DBConnection.java
+
+
+STEP 4: Setup MySQL Database
+─────────────────────────────
+  # Start MySQL (if not running)
+  mysql.server start
+
+  # Login to MySQL
+  mysql -u root -p
+
+  # In MySQL prompt, run:
+  source /Users/ayushpatel/Desktop/Project/HotelManagement.sql;
+
+  # Exit MySQL
+  exit
+
+
+STEP 5: Compile All Java Files
+───────────────────────────────
+  # Navigate to project directory
+  cd /Users/ayushpatel/Desktop/Project
+
+  # Compile with explicit classpath
+  javac -d build/classes -cp build/classes src/com/hotel/models/*.java
+  javac -d build/classes -cp build/classes src/com/hotel/dao/*.java
+  javac -d build/classes -cp build/classes src/com/hotel/servlet/*.java
+  javac -d build/classes -cp build/classes src/com/hotel/util/*.java
+
+  # Verify compilation
+  find build/classes -name "*.class" | wc -l
+
+
+STEP 6: Create WAR File Structure
+──────────────────────────────────
+  mkdir -p build/war/WEB-INF/classes
+  mkdir -p build/war/WEB-INF/lib
+
+  # Copy compiled classes
+  cp -r build/classes/* build/war/WEB-INF/classes/
+
+  # Copy configuration
+  cp WEB-INF/web.xml build/war/WEB-INF/
+
+  # Copy frontend files
+  cp -r hotel-website-fixed/* build/war/
+
+
+STEP 7: Create WAR File
+───────────────────────
+  cd /Users/ayushpatel/Desktop/Project/build/war
+
+  # Create WAR archive
+  jar -cvf hotel-management.war .
+
+  # Move to Tomcat webapps
+  mv hotel-management.war /usr/local/Cellar/tomcat/[VERSION]/libexec/webapps/
+
+  # Or copy to your Tomcat installation
+  cp hotel-management.war $CATALINA_HOME/webapps/
+
+
+STEP 8: Start Tomcat Server
+────────────────────────────
+  # If installed via Homebrew
+  /usr/local/Cellar/tomcat/[VERSION]/libexec/bin/startup.sh
+
+  # Or use
+  catalina.sh run
+
+  # For M1/M2 Mac
+  /opt/homebrew/opt/tomcat/libexec/bin/startup.sh
+
+
+STEP 9: Verify Application Running
+───────────────────────────────────
+  # Wait 10-15 seconds for Tomcat to start, then:
+  curl http://localhost:8080/hotel-management/
+
+  # Or open in browser:
+  open http://localhost:8080/hotel-management/landing.html
+
+
+STEP 10: Test API Endpoints
+────────────────────────────
+
+  # TEST 1: Register User
+  curl -X POST http://localhost:8080/hotel-management/api/register \
+    -H "Content-Type: application/json" \
+    -d '{
+      "firstName":"John",
+      "lastName":"Doe",
+      "email":"john@example.com",
+      "phone":"9876543210",
+      "password":"SecurePass123!",
+      "confirmPassword":"SecurePass123!"
+    }'
+
+  # TEST 2: Login
+  curl -X POST http://localhost:8080/hotel-management/api/login \
+    -H "Content-Type: application/json" \
+    -c cookies.txt \
+    -d '{
+      "email":"john@example.com",
+      "password":"SecurePass123!"
+    }'
+
+  # TEST 3: Get Available Rooms
+  curl -X GET "http://localhost:8080/hotel-management/api/booking?action=available&checkInDate=2026-04-15&checkOutDate=2026-04-20" \
+    -H "Accept: application/json"
+
+  # TEST 4: Get User Bookings
+  curl -X GET http://localhost:8080/hotel-management/api/booking?action=my-bookings \
+    -H "Cookie: JSESSIONID=YOUR_SESSION_ID"
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 4: QUICK RUN SCRIPT (All-in-One)
+═══════════════════════════════════════════════════════════════════════════════
+
+Create file: run-project.sh
+
+  #!/bin/bash
+  
+  echo "🏨 Starting Hotel Management System..."
+  
+  # Step 1: Database
+  echo "1️⃣  Setting up database..."
+  mysql -u root -p < /Users/ayushpatel/Desktop/Project/HotelManagement.sql
+  
+  # Step 2: Compile
+  echo "2️⃣  Compiling Java files..."
+  cd /Users/ayushpatel/Desktop/Project
+  javac -d build/classes -cp build/classes src/com/hotel/**/*.java
+  
+  # Step 3: Create WAR
+  echo "3️⃣  Creating WAR file..."
+  cd build/war && jar -cvf hotel-management.war . && cd ../..
+  
+  # Step 4: Deploy to Tomcat
+  echo "4️⃣  Deploying to Tomcat..."
+  cp build/war/hotel-management.war /usr/local/Cellar/tomcat/*/libexec/webapps/
+  
+  # Step 5: Start Tomcat
+  echo "5️⃣  Starting Tomcat server..."
+  /usr/local/Cellar/tomcat/*/libexec/bin/startup.sh
+  
+  echo "✅ Server starting... Open browser to http://localhost:8080/hotel-management/"
+
+Usage:
+  chmod +x run-project.sh
+  ./run-project.sh
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 5: TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════════════════
+
+❌ "Java not found"
+   → brew install java
+   → Then: export JAVA_HOME=$(/usr/libexec/java_home -v 11)
+
+❌ "MySQL Connection Error"
+   → mysql.server start
+   → Verify password: mysql -u root -p
+
+❌ "Tomcat not found"
+   → brew install tomcat
+   → Find path: which tomcat
+
+❌ "Port 8080 already in use"
+   → Kill process: lsof -i :8080 | grep LISTEN | awk '{print $2}' | xargs kill -9
+   → Or change Tomcat port in: /usr/local/Cellar/tomcat/*/libexec/conf/server.xml
+
+❌ "Classes not compiling"
+   → Check file is in correct directory: ls src/com/hotel/models/
+   → Verify Java version: java -version
+
+❌ "WAR file creation failed"
+   → Ensure build/war directory exists
+   → Check permissions: chmod -R 755 build/
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 6: VERIFY INSTALLATION
+═══════════════════════════════════════════════════════════════════════════════
+
+Run these to confirm everything is working:
+
+  # Check Java
+  java -version
+
+  # Check MySQL running
+  mysql -u root -p -e "SELECT VERSION();"
+
+  # Check Tomcat
+  curl http://localhost:8080/
+
+  # Check database created
+  mysql -u root -p -e "SHOW DATABASES LIKE 'hotel%';"
+
+  # Check tables
+  mysql -u root -p hotel_management -e "SHOW TABLES;"
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 7: ACCESSING THE APPLICATION
+═══════════════════════════════════════════════════════════════════════════════
+
+Once running, access via:
+
+📱 Landing Page:
+  http://localhost:8080/hotel-management/landing.html
+
+🔐 Login:
+  http://localhost:8080/hotel-management/login.html
+
+📊 User Dashboard:
+  http://localhost:8080/hotel-management/user_dashboard.html
+
+💳 Booking:
+  http://localhost:8080/hotel-management/reservation.html
+
+💰 Billing:
+  http://localhost:8080/hotel-management/billing.html
+
+👨‍💼 Admin Dashboard:
+  http://localhost:8080/hotel-management/admin_dashboard.html
+
+
+═══════════════════════════════════════════════════════════════════════════════
+DONE! Your application is ready to use.
+═══════════════════════════════════════════════════════════════════════════════
